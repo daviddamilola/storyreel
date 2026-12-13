@@ -47,10 +47,13 @@ export function loadConfig(overrides = {}) {
     scriptProvider: e.STORYREEL_SCRIPT_PROVIDER || 'mock', // gemini | mock
     imageProvider: e.STORYREEL_IMAGE_PROVIDER || 'mock', // gemini | folder | mock
     ttsProvider: e.STORYREEL_TTS_PROVIDER || 'mock', // voicestudio | command | say | mock
-    clipProvider: e.STORYREEL_CLIP_PROVIDER || 'none', // none | folder
+    clipProvider: e.STORYREEL_CLIP_PROVIDER || 'none', // none | folder | gemini
     geminiApiKey: e.GEMINI_API_KEY || '',
     geminiTextModel: e.GEMINI_TEXT_MODEL || 'gemini-2.5-flash',
     geminiImageModel: e.GEMINI_IMAGE_MODEL || 'gemini-2.5-flash-image',
+    geminiVideoModel: e.GEMINI_VIDEO_MODEL || 'gemini-omni-1.1-flash', // image-to-video, paid per second
+    geminiVideoResolution: e.GEMINI_VIDEO_RESOLUTION || '720p', // 360p | 720p | 1080p
+    geminiBaseUrl: e.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com',
     // TTS command template. Placeholders: {text_file} (UTF-8 text to speak) and {out} (wav path to write).
     ttsCommand: e.STORYREEL_TTS_COMMAND || '',
     sayVoice: e.STORYREEL_SAY_VOICE || '',

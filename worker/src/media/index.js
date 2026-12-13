@@ -2,7 +2,7 @@
 import { mockScript, geminiScript } from './script.js';
 import { mockImage, geminiImage, folderImage } from './image.js';
 import { mockNarration, sayNarration, commandNarration, voicestudioNarration } from './narration.js';
-import { folderClip } from './clip.js';
+import { folderClip, geminiClip } from './clip.js';
 import { assemble as assembleVideo } from './assemble.js';
 
 function pick(kind, name, table) {
@@ -24,7 +24,7 @@ export async function generateNarration(input, cfg) {
 }
 
 export async function generateClip(input, cfg) {
-  return pick('clip', cfg.clipProvider, { none: async () => ({ status: 'skipped' }), folder: folderClip })(input, cfg);
+  return pick('clip', cfg.clipProvider, { none: async () => ({ status: 'skipped' }), folder: folderClip, gemini: geminiClip })(input, cfg);
 }
 
 export async function assemble(input, cfg) {

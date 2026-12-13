@@ -72,9 +72,36 @@ Each stage has a provider, chosen in `worker/.env`. Start with the mock provider
 | | `voicestudio` | Your cloned voice from a [VoiceStudio](https://github.com/daviddamilola/VoiceStudio) app running on this Mac |
 | Moving clips | `none` | Stills with slow pan and zoom |
 | | `folder` | Like the picture folder, for scenes marked as moving, with a daily limit |
+| | `gemini` | Gemini API video model (Omni Flash) animates each moving scene from its picture; paid per second, with a daily limit |
 | Music | `none` | Narration only |
 | | `score` | An orchestral score written for the story, which builds to the climax |
 | | `file` | Your own music track, looped and faded, via `STORYREEL_MUSIC_FILE` |
+
+### Fully automatic, with no browser
+
+With these settings nothing waits for a person except storyboard approval (and `STORYREEL_AUTO_APPROVE=1` removes that too):
+
+```
+STORYREEL_SCRIPT_PROVIDER=gemini
+STORYREEL_IMAGE_PROVIDER=gemini
+STORYREEL_CLIP_PROVIDER=gemini
+STORYREEL_TTS_PROVIDER=voicestudio
+STORYREEL_MUSIC_PROVIDER=score
+GEMINI_API_KEY=...
+```
+
+The Gemini API key needs billing turned on: pictures and video have no free tier. Video is the main cost, so `STORYREEL_CLIP_DAILY_BUDGET` caps how many clips are requested per day (failed requests count, because they may still be billed). `GEMINI_VIDEO_RESOLUTION=360p` is the cheapest setting; `GEMINI_VIDEO_MODEL` selects the model.
+
+### Running the worker somewhere other than your Mac
+
+The worker only makes outbound requests, so it runs on any machine with Node 22, ffmpeg and (for the score) Python. `worker/Dockerfile` builds an image with all three:
+
+```sh
+docker build -t storyreel-worker worker
+docker run -d --restart unless-stopped --env-file worker/.env -v storyreel-data:/data storyreel-worker
+```
+
+Two things change away from the Mac: `say` is not available, and VoiceStudio is no longer on `localhost`. Point `STORYREEL_VOICESTUDIO_URL` at wherever VoiceStudio runs, or use the `command` provider with another text-to-speech program. Only one worker should run against a repository at a time.
 
 ### Narration in your own voice (VoiceStudio)
 
