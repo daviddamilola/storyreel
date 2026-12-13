@@ -1,0 +1,44 @@
+name: New story video
+description: Queue a short narrated story video. It is made when the owner's computer is next on.
+title: "Video: "
+labels: ["job", "status:queued"]
+body:
+  - type: input
+    id: topic
+    attributes:
+      label: Topic
+      description: What the story is about, for example "David and Goliath, 1 Samuel 17".
+    validations:
+      required: true
+  - type: dropdown
+    id: age
+    attributes:
+      label: Age range
+      options: ["3-7", "5-9", "8-12"]
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: style
+    attributes:
+      label: Style
+      description: picture-book is still pictures with gentle movement. animated adds a few moving scenes and can take a day or two.
+      options: ["picture-book", "animated"]
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: length
+    attributes:
+      label: Length
+      options: ["short", "medium"]
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything to include or avoid.
+    validations:
+      required: false

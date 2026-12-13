@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Copy to ~/Library/LaunchAgents/com.storyreel.worker.plist, fix the two paths, then:
+     launchctl load ~/Library/LaunchAgents/com.storyreel.worker.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.storyreel.worker</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/node</string>
+    <string>/ABSOLUTE/PATH/TO/storyreel/worker/src/index.js</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/tmp/storyreel-worker.log</string>
+  <key>StandardErrorPath</key><string>/tmp/storyreel-worker.log</string>
+</dict>
+</plist>
