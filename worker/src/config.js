@@ -8,10 +8,20 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 function loadDotEnv(file) {
   if (!existsSync(file)) return;
+  const fromFile = {};
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (!m || line.trim().startsWith('#')) continue;
-    if (process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+    if (line.trim().startsWith('#')) continue;
+    const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/);
+    if (!m) continue;
+    let value = m[2].trim();
+    const q = value.match(/^(['"])(.*)\1\s*(?:#.*)?$/);
+    if (q) value = q[2];
+    else value = value.replace(/\s+#.*$/, '').trim(); // drop a trailing "# comment"
+    // A later line wins over an earlier one, so a blank placeholder never hides a real value.
+    if (value !== '' || fromFile[m[1]] === undefined) fromFile[m[1]] = value;
+  }
+  for (const [k, v] of Object.entries(fromFile)) {
+    if (process.env[k] === undefined) process.env[k] = v;
   }
 }
 
