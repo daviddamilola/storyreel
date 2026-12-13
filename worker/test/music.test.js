@@ -132,3 +132,15 @@ test('the score covers the video, adds a finale, and ends louder than it began',
   assert.ok(start > -60, `opening is audible (${start} dB)`);
   assert.ok(end > start + 6, `finale (${end} dB) is clearly louder than the opening (${start} dB)`);
 });
+
+const kokoroDir = process.env.STORYREEL_KOKORO_MODEL_DIR || '';
+const kokoroOk = kokoroDir && existsSync(join(kokoroDir, 'kokoro-v1.0.onnx'))
+  && spawnSync(process.env.STORYREEL_PYTHON || 'python3', ['-c', 'import kokoro_onnx, soundfile'], { encoding: 'utf8' }).status === 0;
+test('kokoro narration speaks the text and rejects an unknown voice', { skip: kokoroOk ? false : 'kokoro-onnx or its model files are not available (set STORYREEL_KOKORO_MODEL_DIR)' }, async () => {
+  const dir = tmp();
+  const cfg = cfgOf({ ttsProvider: 'kokoro', kokoroModelDir: kokoroDir });
+  const r = await media.generateNarration({ text: 'Two great armies stood on opposite hills.', outPath: join(dir, 'k.wav') }, cfg);
+  assert.ok(r.durationSec > 1.5 && r.durationSec < 8, String(r.durationSec));
+  assert.ok(meanVolume(join(dir, 'k.wav'), 0, 5) > -40, 'there is speech, not silence');
+  await assert.rejects(media.generateNarration({ text: 'x', outPath: join(dir, 'u.wav') }, { ...cfg, kokoroVoice: 'nobody' }), /Unknown Kokoro voice/);
+});

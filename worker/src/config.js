@@ -46,7 +46,7 @@ export function loadConfig(overrides = {}) {
     // Providers
     scriptProvider: e.STORYREEL_SCRIPT_PROVIDER || 'mock', // gemini | mock
     imageProvider: e.STORYREEL_IMAGE_PROVIDER || 'mock', // gemini | folder | mock
-    ttsProvider: e.STORYREEL_TTS_PROVIDER || 'mock', // voicestudio | command | say | mock
+    ttsProvider: e.STORYREEL_TTS_PROVIDER || 'mock', // kokoro | voicestudio | command | say | mock
     clipProvider: e.STORYREEL_CLIP_PROVIDER || 'none', // none | folder | gemini
     geminiApiKey: e.GEMINI_API_KEY || '',
     geminiTextModel: e.GEMINI_TEXT_MODEL || 'gemini-2.5-flash',
@@ -57,6 +57,11 @@ export function loadConfig(overrides = {}) {
     // TTS command template. Placeholders: {text_file} (UTF-8 text to speak) and {out} (wav path to write).
     ttsCommand: e.STORYREEL_TTS_COMMAND || '',
     sayVoice: e.STORYREEL_SAY_VOICE || '',
+    // Kokoro: an open voice model that runs on the CPU (needs: pip install kokoro-onnx soundfile).
+    kokoroVoice: e.STORYREEL_KOKORO_VOICE || 'bm_george', // British male storyteller; a* voices are American, b* British
+    kokoroSpeed: Number(e.STORYREEL_KOKORO_SPEED || 0.93),
+    kokoroLang: e.STORYREEL_KOKORO_LANG || '',
+    kokoroModelDir: e.STORYREEL_KOKORO_MODEL_DIR || '', // default: <work dir>/models/kokoro
     // VoiceStudio (https://github.com/daviddamilola/VoiceStudio) running on this machine: narration in a cloned voice.
     voicestudioUrl: e.STORYREEL_VOICESTUDIO_URL || 'http://localhost:3900',
     voicestudioVoice: e.STORYREEL_VOICESTUDIO_VOICE || '', // voice profile name or id

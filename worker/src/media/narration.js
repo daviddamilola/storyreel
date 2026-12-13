@@ -1,7 +1,8 @@
-// Narration providers: mock (silence), say (macOS), command (owner-supplied template), voicestudio (local API).
+// Narration providers: mock (silence), say (macOS), command (owner-supplied template), voicestudio (local API), kokoro (open voice model on the CPU).
 import { mkdir, writeFile, stat, rm, mkdtemp } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { run, ffmpeg, probeDuration } from './ffmpeg.js';
 
 const WAV = ['-ar', '48000', '-ac', '1', '-c:a', 'pcm_s16le', '-f', 'wav'];
@@ -101,6 +102,29 @@ export async function voicestudioNarration({ text, outPath }, cfg) {
   return withTemp(async (dir) => {
     const raw = join(dir, 'speech.wav');
     await writeFile(raw, audio);
+    await ffmpeg(cfg, ['-i', raw, '-af', 'highpass=f=70,loudnorm=I=-17:TP=-2:LRA=7', ...WAV, outPath]);
+    return finish(outPath, cfg);
+  });
+}
+
+const KOKORO_PY = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'tools', 'kokoro_tts.py');
+
+/** Narration with the open Kokoro model (tools/kokoro_tts.py). Runs on any CPU, x86 or ARM; no account or key. */
+export async function kokoroNarration({ text, outPath }, cfg) {
+  await mkdir(dirname(outPath), { recursive: true });
+  const voice = String(cfg.kokoroVoice || 'bm_george');
+  const lang = cfg.kokoroLang || (voice[0] === 'b' ? 'en-gb' : 'en-us'); // voice names start a* (American) or b* (British)
+  const speed = Number(cfg.kokoroSpeed) > 0 ? Number(cfg.kokoroSpeed) : 0.93;
+  const modelDir = cfg.kokoroModelDir || join(cfg.workDir, 'models', 'kokoro');
+  return withTemp(async (dir) => {
+    const textFile = join(dir, 'text.txt');
+    const raw = join(dir, 'speech.wav');
+    await writeFile(textFile, String(text), 'utf8');
+    try {
+      await run(cfg.python || 'python3', [KOKORO_PY, textFile, raw, voice, String(speed), lang, modelDir]);
+    } catch (err) {
+      throw new Error(`Kokoro narration failed: ${/** @type {Error} */ (err).message}`);
+    }
     await ffmpeg(cfg, ['-i', raw, '-af', 'highpass=f=70,loudnorm=I=-17:TP=-2:LRA=7', ...WAV, outPath]);
     return finish(outPath, cfg);
   });

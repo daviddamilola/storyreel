@@ -95,7 +95,7 @@ Every stage output is saved under `cfg.workDir/job-<n>/` with a `state.json`, so
     assemble({ script, scenes:[{ n, narration, imagePath, audioPath, durationSec, clipPath|null }], outPath }, cfg)
       -> { path, durationSec }     // 1920x1080, 30fps, H.264 + AAC mp4, captions burned in, short title card
 Media functions never touch GitHub. Queue code never calls ffmpeg.
-Providers (see config.js): script `gemini|mock`; image `gemini|folder|mock`; tts `voicestudio|command|say|mock`; clip `none|folder|gemini`; music `none|score|file`.
+Providers (see config.js): script `gemini|mock`; image `gemini|folder|mock`; tts `kokoro|voicestudio|command|say|mock`; clip `none|folder|gemini`; music `none|score|file`.
 A script may carry `mood` per scene and a top-level `climaxPhrase`; `assemble` uses them to write and time the score (music is made and mixed inside `assemble`, so the queue is unchanged).
 `folder` providers write `<jobDir>/inbox/scene-NN.prompt.txt` and return `pending/needs-attention` until
 `<jobDir>/inbox/scene-NN.(png|jpg|jpeg|webp)` (image) or `scene-NN.(mp4|mov|webm)` (clip) exists. This is the

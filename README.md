@@ -69,6 +69,7 @@ Each stage has a provider, chosen in `worker/.env`. Start with the mock provider
 | Narration | `mock` | Silence of the right length |
 | | `say` | The macOS `say` voice |
 | | `command` | Your own local TTS, via `STORYREEL_TTS_COMMAND` |
+| | `kokoro` | An open voice model (Kokoro) that runs on the CPU, on Intel or ARM; no account needed |
 | | `voicestudio` | Your cloned voice from a [VoiceStudio](https://github.com/daviddamilola/VoiceStudio) app running on this Mac |
 | Moving clips | `none` | Stills with slow pan and zoom |
 | | `folder` | Like the picture folder, for scenes marked as moving, with a daily limit |
@@ -85,7 +86,7 @@ With these settings nothing waits for a person except storyboard approval (and `
 STORYREEL_SCRIPT_PROVIDER=gemini
 STORYREEL_IMAGE_PROVIDER=gemini
 STORYREEL_CLIP_PROVIDER=gemini
-STORYREEL_TTS_PROVIDER=voicestudio
+STORYREEL_TTS_PROVIDER=kokoro
 STORYREEL_MUSIC_PROVIDER=score
 GEMINI_API_KEY=...
 ```
@@ -101,7 +102,20 @@ docker build -t storyreel-worker worker
 docker run -d --restart unless-stopped --env-file worker/.env -v storyreel-data:/data storyreel-worker
 ```
 
-Two things change away from the Mac: `say` is not available, and VoiceStudio is no longer on `localhost`. Point `STORYREEL_VOICESTUDIO_URL` at wherever VoiceStudio runs, or use the `command` provider with another text-to-speech program. Only one worker should run against a repository at a time.
+Use the `kokoro` narration provider there: it needs no other service, and the image already includes it. (`say` exists only on macOS, and VoiceStudio would have to be reachable at `STORYREEL_VOICESTUDIO_URL`.) Only one worker should run against a repository at a time.
+
+### Narration with Kokoro
+
+```sh
+pip install kokoro-onnx soundfile
+```
+
+```
+STORYREEL_TTS_PROVIDER=kokoro
+STORYREEL_KOKORO_VOICE=bm_george     # British male storyteller (the default)
+```
+
+The first narration downloads the model (about 340 MB) into the work folder. Voice names starting with `b` are British and with `a` American, for example `bf_emma`, `bm_lewis`, `am_michael`, `af_heart`; an unknown name lists all of them. `STORYREEL_KOKORO_SPEED` (default 0.93) sets the pace.
 
 ### Narration in your own voice (VoiceStudio)
 
