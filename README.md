@@ -34,6 +34,14 @@ The repository is public, so anyone can open an issue. The worker only acts on i
 
 Needs Node 22 or newer and ffmpeg (`brew install node ffmpeg`). The worker has no npm dependencies.
 
+Captions use ffmpeg's `drawtext` filter, which needs freetype. Homebrew's plain `ffmpeg` formula no longer includes it; install `ffmpeg-full` instead (it is keg-only) and point the worker at it in `.env`:
+
+```sh
+brew install ffmpeg-full
+FFMPEG_PATH=/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg
+FFPROBE_PATH=/opt/homebrew/opt/ffmpeg-full/bin/ffprobe
+```
+
 ```sh
 cd worker
 cp .env.example .env        # then fill it in
