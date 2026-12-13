@@ -46,7 +46,7 @@ export function loadConfig(overrides = {}) {
     // Providers
     scriptProvider: e.STORYREEL_SCRIPT_PROVIDER || 'mock', // gemini | mock
     imageProvider: e.STORYREEL_IMAGE_PROVIDER || 'mock', // gemini | folder | mock
-    ttsProvider: e.STORYREEL_TTS_PROVIDER || 'mock', // command | say | mock
+    ttsProvider: e.STORYREEL_TTS_PROVIDER || 'mock', // voicestudio | command | say | mock
     clipProvider: e.STORYREEL_CLIP_PROVIDER || 'none', // none | folder
     geminiApiKey: e.GEMINI_API_KEY || '',
     geminiTextModel: e.GEMINI_TEXT_MODEL || 'gemini-2.5-flash',
@@ -54,6 +54,19 @@ export function loadConfig(overrides = {}) {
     // TTS command template. Placeholders: {text_file} (UTF-8 text to speak) and {out} (wav path to write).
     ttsCommand: e.STORYREEL_TTS_COMMAND || '',
     sayVoice: e.STORYREEL_SAY_VOICE || '',
+    // VoiceStudio (https://github.com/daviddamilola/VoiceStudio) running on this machine: narration in a cloned voice.
+    voicestudioUrl: e.STORYREEL_VOICESTUDIO_URL || 'http://localhost:3900',
+    voicestudioVoice: e.STORYREEL_VOICESTUDIO_VOICE || '', // voice profile name or id
+    voicestudioSpeed: Number(e.STORYREEL_VOICESTUDIO_SPEED || 0.95),
+    voicestudioModel: e.STORYREEL_VOICESTUDIO_MODEL || 'tts-1',
+    // Music under the narration: none | score (orchestral score written for the story) | file (your own track).
+    musicProvider: e.STORYREEL_MUSIC_PROVIDER || 'none',
+    musicFile: e.STORYREEL_MUSIC_FILE || '',
+    musicVolume: Number(e.STORYREEL_MUSIC_VOLUME || 1),
+    python: e.STORYREEL_PYTHON || 'python3', // needs numpy and tinysoundfont for the score
+    soundfont: e.STORYREEL_SOUNDFONT || '', // a General MIDI .sf2; a small one from pretty_midi is used when empty
+    // Short clips play at this speed (0.5 to 1) and then hold their last frame; they never loop.
+    clipSlowdown: Number(e.STORYREEL_CLIP_SLOWDOWN || 0.7),
     // Daily budget for the clip folder provider (how many clips may be requested per local day).
     clipDailyBudget: Number(e.STORYREEL_CLIP_DAILY_BUDGET || 5),
   };

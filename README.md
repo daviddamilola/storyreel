@@ -69,8 +69,39 @@ Each stage has a provider, chosen in `worker/.env`. Start with the mock provider
 | Narration | `mock` | Silence of the right length |
 | | `say` | The macOS `say` voice |
 | | `command` | Your own local TTS, via `STORYREEL_TTS_COMMAND` |
+| | `voicestudio` | Your cloned voice from a [VoiceStudio](https://github.com/daviddamilola/VoiceStudio) app running on this Mac |
 | Moving clips | `none` | Stills with slow pan and zoom |
 | | `folder` | Like the picture folder, for scenes marked as moving, with a daily limit |
+| Music | `none` | Narration only |
+| | `score` | An orchestral score written for the story, which builds to the climax |
+| | `file` | Your own music track, looped and faded, via `STORYREEL_MUSIC_FILE` |
+
+### Narration in your own voice (VoiceStudio)
+
+1. In VoiceStudio, create a voice profile from a clean recording of the voice (15 seconds or more) and name it.
+2. Keep VoiceStudio running, and set in `worker/.env`:
+
+```
+STORYREEL_TTS_PROVIDER=voicestudio
+STORYREEL_VOICESTUDIO_VOICE=Dave      # the profile's name or id
+```
+
+The worker calls VoiceStudio's local API (`http://localhost:3900/v1/audio/speech`) once per scene. Only clone a voice whose owner has agreed to it.
+
+### Orchestral score
+
+`STORYREEL_MUSIC_PROVIDER=score` writes music for each video and mixes it under the narration, dipping while the narrator speaks. The music follows a mood for each scene (`ominous`, `menace`, `fear`, `hopeful`, `tense`, `resolve`, `quiet`, `march`, `rally`, and `climax` for the last scene). The Gemini script provider chooses the moods and the words where the climax lands; otherwise a standard arc is used. The video gains about five seconds at the end for the finale.
+
+It needs Python 3 with three packages:
+
+```sh
+pip install numpy pretty_midi
+pip install --no-deps tinysoundfont
+```
+
+The instruments come from a General MIDI soundfont. A small one ships with `pretty_midi`; for a richer orchestra, point `STORYREEL_SOUNDFONT` at a larger `.sf2` file. `STORYREEL_MUSIC_VOLUME` (default 1) turns the music up or down.
+
+Moving clips no longer loop: a short clip plays once, slightly slowed, then holds its last frame. In the last scene of a scored video the clip waits on its first frame so the action lands on the musical climax.
 
 The `folder` providers are the hook for free web apps: generate the picture or clip wherever you like, save it as `scene-03.png` or `scene-03.mp4` in `~/.storyreel/job-<number>/inbox/`, and the worker carries on at its next pass. A browser script can do the dropping for you; none is included.
 

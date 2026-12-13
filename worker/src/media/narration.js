@@ -1,4 +1,4 @@
-// Narration providers: mock (silence), say (macOS), command (owner-supplied template).
+// Narration providers: mock (silence), say (macOS), command (owner-supplied template), voicestudio (local API).
 import { mkdir, writeFile, stat, rm, mkdtemp } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -66,6 +66,42 @@ export async function commandNarration({ text, outPath }, cfg) {
     const s = await stat(raw).catch(() => null);
     if (!s || s.size === 0) throw new Error('TTS command finished but did not write any audio to {out}');
     await ffmpeg(cfg, ['-i', raw, ...WAV, outPath]);
+    return finish(outPath, cfg);
+  });
+}
+
+/** Build the request for VoiceStudio's OpenAI-compatible speech endpoint. */
+export function voicestudioRequest(text, cfg) {
+  const voice = String(cfg.voicestudioVoice || '').trim();
+  if (!voice) throw new Error('STORYREEL_VOICESTUDIO_VOICE is not set (the name or id of your voice profile in VoiceStudio)');
+  const base = String(cfg.voicestudioUrl || 'http://localhost:3900').replace(/\/+$/, '');
+  const speed = Number(cfg.voicestudioSpeed) > 0 ? Number(cfg.voicestudioSpeed) : 0.95;
+  return {
+    url: `${base}/v1/audio/speech`,
+    body: { model: cfg.voicestudioModel || 'tts-1', voice, input: String(text), response_format: 'wav', speed },
+  };
+}
+
+/** Narration in a cloned voice from a VoiceStudio app running on this machine. */
+export async function voicestudioNarration({ text, outPath }, cfg) {
+  const { url, body } = voicestudioRequest(text, cfg);
+  await mkdir(dirname(outPath), { recursive: true });
+  let res;
+  try {
+    res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(600_000) });
+  } catch (err) {
+    throw new Error(`VoiceStudio is not reachable at ${url} (is the app running?): ${/** @type {Error} */ (err).message}`);
+  }
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 300);
+    throw new Error(`VoiceStudio refused the narration request: HTTP ${res.status} ${detail}`);
+  }
+  const audio = Buffer.from(await res.arrayBuffer());
+  if (audio.length < 1000) throw new Error('VoiceStudio returned no audio');
+  return withTemp(async (dir) => {
+    const raw = join(dir, 'speech.wav');
+    await writeFile(raw, audio);
+    await ffmpeg(cfg, ['-i', raw, '-af', 'highpass=f=70,loudnorm=I=-17:TP=-2:LRA=7', ...WAV, outPath]);
     return finish(outPath, cfg);
   });
 }

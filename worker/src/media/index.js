@@ -1,7 +1,7 @@
 // Media interface (see CONTRACT.md). Every function is async and takes cfg last.
 import { mockScript, geminiScript } from './script.js';
 import { mockImage, geminiImage, folderImage } from './image.js';
-import { mockNarration, sayNarration, commandNarration } from './narration.js';
+import { mockNarration, sayNarration, commandNarration, voicestudioNarration } from './narration.js';
 import { folderClip } from './clip.js';
 import { assemble as assembleVideo } from './assemble.js';
 
@@ -20,7 +20,7 @@ export async function generateImage(input, cfg) {
 }
 
 export async function generateNarration(input, cfg) {
-  return pick('tts', cfg.ttsProvider, { mock: mockNarration, say: sayNarration, command: commandNarration })(input, cfg);
+  return pick('tts', cfg.ttsProvider, { mock: mockNarration, say: sayNarration, command: commandNarration, voicestudio: voicestudioNarration })(input, cfg);
 }
 
 export async function generateClip(input, cfg) {

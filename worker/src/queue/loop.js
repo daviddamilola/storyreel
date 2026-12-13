@@ -24,8 +24,9 @@ export function providerReport(cfg) {
   const rows = [
     { kind: 'script', provider: cfg.scriptProvider, needs: cfg.scriptProvider === 'gemini' ? ['GEMINI_API_KEY', cfg.geminiApiKey] : null },
     { kind: 'image', provider: cfg.imageProvider, needs: cfg.imageProvider === 'gemini' ? ['GEMINI_API_KEY', cfg.geminiApiKey] : null },
-    { kind: 'tts', provider: cfg.ttsProvider, needs: cfg.ttsProvider === 'command' ? ['STORYREEL_TTS_COMMAND', cfg.ttsCommand] : null },
+    { kind: 'tts', provider: cfg.ttsProvider, needs: cfg.ttsProvider === 'command' ? ['STORYREEL_TTS_COMMAND', cfg.ttsCommand] : cfg.ttsProvider === 'voicestudio' ? ['STORYREEL_VOICESTUDIO_VOICE', cfg.voicestudioVoice] : null },
     { kind: 'clip', provider: cfg.clipProvider, needs: null },
+    { kind: 'music', provider: cfg.musicProvider || 'none', needs: cfg.musicProvider === 'file' ? ['STORYREEL_MUSIC_FILE', cfg.musicFile] : null },
   ];
   return rows.map((r) => ({
     kind: r.kind,

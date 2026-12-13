@@ -2,6 +2,7 @@
 import { mkdir, writeFile, rm, rename, copyFile, mkdtemp } from 'node:fs/promises';
 import { dirname, join, resolve, extname } from 'node:path';
 import { ffmpeg, findFont, probeDuration, pad2 } from './ffmpeg.js';
+import { makeMusic, mixMusic, impactOffset, FINALE_SEC } from './music.js';
 
 const FPS = 30;
 const TITLE_SEC = 3;
@@ -89,6 +90,8 @@ export async function assemble({ script, scenes, outPath }, cfg) {
       console.warn('[media] no caption font found (set STORYREEL_FONT_FILE); rendering without captions or title text');
     }
     const segs = [];
+    const scored = (cfg.musicProvider || 'none') === 'score';
+    const starts = []; const durs = []; let clock = TITLE_SEC; let impact = null;
 
     // Title card
     const titleSeg = join(dir, 'seg-00.mp4');
@@ -103,8 +106,11 @@ export async function assemble({ script, scenes, outPath }, cfg) {
     for (let i = 0; i < scenes.length; i++) {
       const sc = scenes[i];
       const narr = Number(sc.durationSec) > 0 ? Number(sc.durationSec) : await probeDuration(sc.audioPath, cfg);
-      const frames = Math.max(1, Math.round((narr + TAIL_SEC) * FPS));
+      const last = i === scenes.length - 1;
+      const frames = Math.max(1, Math.round((narr + TAIL_SEC + (last && scored ? FINALE_SEC : 0)) * FPS));
       const dur = (frames / FPS).toFixed(4);
+      starts.push(clock); durs.push(narr); clock += frames / FPS;
+      if (last && scored) impact = starts[i] + impactOffset(sc.narration, narr, script?.climaxPhrase);
       const caps = await captionFilters(dir, `cap-${pad2(i + 1)}`, sc.narration, fontName);
       const post = [...caps, 'format=yuv420p'].join(',');
       const seg = join(dir, `seg-${pad2(i + 1)}.mp4`);
@@ -112,20 +118,17 @@ export async function assemble({ script, scenes, outPath }, cfg) {
       let input;
       let chain;
       if (sc.clipPath) {
+        // A clip never loops. It plays once, slowed a little when it is short, and then holds its last frame.
+        // In the last scene of a scored video it waits on its first frame so the action lands on the climax.
         const clipDur = await probeDuration(sc.clipPath, cfg).catch(() => 0);
-        const short = Number(dur) - clipDur;
-        const base = 'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,fps=30';
-        if (short <= 0) {
-          input = ['-i', resolve(sc.clipPath)];
-          chain = base;
-        } else if (short <= 2.5 || clipDur < 1) {
-          // nearly long enough: hold the last frame
-          input = ['-i', resolve(sc.clipPath)];
-          chain = `${base},tpad=stop_mode=clone:stop_duration=${Math.ceil(short + 1)}`;
-        } else {
-          input = ['-stream_loop', '-1', '-i', resolve(sc.clipPath)];
-          chain = base;
-        }
+        const base = 'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1';
+        const total = Number(dur);
+        const lead = last && scored && impact !== null ? Math.max(0, Math.min(total - 1, impact - starts[i] - 0.4)) : 0;
+        const room = total - lead;
+        const slow = clipDur > 0 && clipDur < room && !lead ? Math.max(Number(cfg.clipSlowdown) || 0.7, Math.min(1, clipDur / room)) : 1;
+        const hold = Math.ceil(Math.max(0, room - clipDur / slow) + 1);
+        input = ['-i', resolve(sc.clipPath)];
+        chain = `${base}${slow < 1 ? `,setpts=PTS/${slow.toFixed(4)}` : ''},fps=30,tpad=${lead > 0 ? `start_mode=clone:start_duration=${lead.toFixed(3)}:` : ''}stop_mode=clone:stop_duration=${hold}`;
       } else {
         // Upscale before zoompan so its integer rounding of x/y is sub-pixel at output size (no jitter).
         const zoomIn = i % 2 === 0;
@@ -146,10 +149,18 @@ export async function assemble({ script, scenes, outPath }, cfg) {
     await writeFile(list, segs.map((s) => `file '${s.replace(/'/g, `'\\''`)}'`).join('\n') + '\n', 'utf8');
     const part = `${out}.part`;
     await ffmpeg(cfg, ['-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', '-f', 'mp4', part]);
+    if ((cfg.musicProvider || 'none') !== 'none') {
+      const timeline = { starts, durs, end: clock, impact };
+      const music = await makeMusic({ script, scenes, timeline, dir }, cfg);
+      const mixed = `${out}.mix.part`;
+      await mixMusic({ videoPath: part, musicPath: music, outPath: mixed }, cfg);
+      await rename(mixed, part);
+    }
     await rename(part, out);
     return { path: outPath, durationSec: await probeDuration(out, cfg) };
   } finally {
     await rm(dir, { recursive: true, force: true });
     await rm(`${out}.part`, { force: true });
+    await rm(`${out}.mix.part`, { force: true });
   }
 }

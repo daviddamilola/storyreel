@@ -1,4 +1,5 @@
 // Script providers: mock (offline, deterministic) and gemini.
+import { MOODS } from './music.js';
 const SCENES = { short: 6, medium: 10 };
 const LIMITS = { short: { min: 3, max: 8 }, medium: { min: 3, max: 12 } };
 
@@ -67,6 +68,7 @@ export function normaliseScript(raw, opts = {}) {
       narration: clean(s.narration ?? s.text, 600),
       imagePrompt: clean(s.imagePrompt ?? s.image_prompt ?? s.prompt, 1200),
       motion: animated && truthy(s.motion),
+      mood: MOODS.includes(String(s.mood || '').toLowerCase().trim()) ? String(s.mood).toLowerCase().trim() : '',
     }))
     .filter((s) => s.narration)
     .slice(0, lim.max)
@@ -75,6 +77,7 @@ export function normaliseScript(raw, opts = {}) {
       narration: s.narration,
       imagePrompt: /no text/i.test(s.imagePrompt || '') ? s.imagePrompt : `${s.imagePrompt || s.narration} No text in the image.`,
       motion: s.motion,
+      ...(s.mood ? { mood: s.mood } : {}),
     }));
   if (scenes.length < lim.min) throw new Error(`Script response has only ${scenes.length} usable scenes (need at least ${lim.min})`);
   const title = clean(d.title, 120);
@@ -88,6 +91,8 @@ export function normaliseScript(raw, opts = {}) {
     styleGuide: clean(d.styleGuide ?? d.style_guide, 800) || 'Soft, friendly picture-book illustration with warm colours.',
     characters,
     scenes,
+    // The few words in the last scene where the decisive moment happens; the music's climax is timed to them.
+    ...(clean(d.climaxPhrase ?? d.climax_phrase, 80) ? { climaxPhrase: clean(d.climaxPhrase ?? d.climax_phrase, 80) } : {}),
   };
 }
 
@@ -129,9 +134,11 @@ export function buildScriptPrompt({ topic, age, style, length, notes }) {
     animated
       ? `- motion: true for about a third of the scenes (the ones with the most movement), false for the rest.`
       : '- motion: false for every scene.',
+    `- mood: the feeling of the music for each scene, one of: ${MOODS.join(', ')}. Shape an arc: a dark or uneasy opening (ominous, menace, fear), the hero's theme (hopeful, tense, resolve), a quiet breath (quiet), a build (march, rally), and "climax" for the final scene only.`,
+    '- climaxPhrase: two or three consecutive words copied exactly from the final scene\'s narration, at the decisive moment of the story.',
     '',
     'JSON shape:',
-    '{"title": string, "styleGuide": string, "characters": [{"name": string, "description": string}], "scenes": [{"n": number, "narration": string, "imagePrompt": string, "motion": boolean}]}',
+    '{"title": string, "styleGuide": string, "characters": [{"name": string, "description": string}], "scenes": [{"n": number, "narration": string, "imagePrompt": string, "motion": boolean, "mood": string}], "climaxPhrase": string}',
   ].filter((l) => l !== '').join('\n');
 }
 
