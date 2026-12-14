@@ -35,7 +35,7 @@ class MemoryGitHub {
 
 test('a queued job runs through the real pipeline to a playable video, with approval', async () => {
   const cfg = loadConfig({ owner: 'owner', repo: 'storyreel', githubToken: 'x', allowedUsers: ['dave'], autoApprove: false,
-    workDir: mkdtempSync(join(tmpdir(), 'storyreel-int-')), scriptProvider: 'mock', imageProvider: 'mock', ttsProvider: 'mock', clipProvider: 'none' });
+    workDir: mkdtempSync(join(tmpdir(), 'storyreel-int-')), scriptProvider: 'mock', imageProvider: 'mock', ttsProvider: 'mock', clipProvider: 'none', musicProvider: 'none' });
   const gh = new MemoryGitHub();
   const issue = gh.add('dave');
   const deps = { cfg, github: gh, media, log: () => {} };

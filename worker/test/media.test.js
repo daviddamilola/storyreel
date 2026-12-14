@@ -13,8 +13,8 @@ import { probe, ffmpeg } from '../src/media/ffmpeg.js';
 
 let workDir;
 const mock = (over = {}) => loadConfig({
-  workDir, scriptProvider: 'mock', imageProvider: 'mock', ttsProvider: 'mock', clipProvider: 'none',
-  ffmpeg: process.env.FFMPEG_PATH || 'ffmpeg', ffprobe: process.env.FFPROBE_PATH || 'ffprobe', fontFile: '', ...over,
+  workDir, scriptProvider: 'mock', imageProvider: 'mock', ttsProvider: 'mock', clipProvider: 'none', musicProvider: 'none',
+  fontFile: '', ...over,
 });
 const job = { topic: 'the tortoise and the hare', age: '3-7', style: 'picture-book', length: 'short', notes: '' };
 
